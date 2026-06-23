@@ -3,6 +3,8 @@
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "desktop_multi_window/desktop_multi_window_plugin.h"
+#include "../cubism/cubism_plugin.h"
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -25,6 +27,17 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  CubismPluginRegisterWithRegistrar(
+      flutter_controller_->engine()->GetRegistrarForPlugin("CubismPlugin"));
+
+  // Multi-window: auto-register plugins for each new window
+  DesktopMultiWindowSetWindowCreatedCallback([](void *controller) {
+    auto *fc = reinterpret_cast<flutter::FlutterViewController *>(controller);
+    RegisterPlugins(fc->engine());
+    CubismPluginRegisterWithRegistrar(
+        fc->engine()->GetRegistrarForPlugin("CubismPlugin"));
+  });
+
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
